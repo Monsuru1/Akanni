@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Shop useful everyday products at My Things.">
+  <title>My Things.com — Everyday finds</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">My Things<span>.com</span></a>
+    <div class="tools">
+      <label class="sr-only" for="market">Shopping country</label>
+      <select id="market" aria-label="Shopping country">
+        <option value="NG">Nigeria · NGN</option><option value="US">United States · USD</option>
+        <option value="GB">United Kingdom · GBP</option><option value="GH">Ghana · GHS</option>
+        <option value="ZA">South Africa · ZAR</option><option value="AE">UAE · AED</option>
+        <option value="CA">Canada · CAD</option><option value="DE">Germany · EUR</option>
+      </select>
+      <button id="cart-toggle" class="cart-button" type="button">Cart <b id="cart-count">0</b></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">GOOD FINDS. SIMPLE SHOPPING.</p>
+      <h1>Useful things for<br>everyday living.</h1>
+      <p>Discover products selected for everyday life, with prices shown for your market.</p>
+      <a href="#products" class="hero-link">Explore products ↓</a>
+    </section>
+    <section class="catalogue" id="products">
+      <div class="section-heading"><div><p class="eyebrow">THE COLLECTION</p><h2>Shop products</h2></div>
+        <input id="search" type="search" placeholder="Search products…" aria-label="Search products">
+      </div>
+      <p id="status" class="status" role="status">Connecting to the store…</p>
+      <div id="product-grid" class="product-grid"></div>
+    </section>
+    <aside id="cart-panel" class="cart-panel" hidden>
+      <div class="cart-head"><h2>Your cart</h2><button id="cart-close" aria-label="Close cart">×</button></div>
+      <div id="cart-items"></div>
+      <p id="cart-total" class="cart-total"></p>
+      <p class="checkout-note">Online checkout is being connected. No payment will be taken until payment and delivery checks are ready.</p>
+    </aside>
+  </main>
+  <footer><strong>My Things.com</strong><span>Everyday finds, thoughtfully selected.</span></footer>
+</body>
+</html>
