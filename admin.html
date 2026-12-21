@@ -9,7 +9,7 @@
 <section id="workspace" class="hidden"><div class="panel"><h1>Product review desk</h1><p class="muted">Verify the exact CJ variant, stock and delivery before approval. Approval creates an inactive product only.</p><button id="refresh">Refresh pending products</button><p id="main-status" class="status">Loading…</p></div><div id="queue" class="grid"></div><div id="review" class="panel hidden"></div></section>
 </main>
 <script>
-const URL="https://jbjepiqxikikazbpgoje.supabase.co",KEY="sb_publishable_gk6QlwHBpFMMdex2Mo1Yag_dXrQFbNC",ADMIN_ID="7997cb14-e69b-41c0-b5d8-9aa088b2b529",sb=window.supabase.createClient(URL,KEY,{auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true,storageKey:"my-things-admin-auth"}});
+const URL="https://jbjepiqxikikazbpgoje.supabase.co",KEY="sb_publishable_gk6QlwHBpFMMdex2Mo1Yag_dXrQFbNC",ADMIN_ID="7997cb14-e69b-41c0-b5d8-9aa088b2b529",sb=window.supabase.createClient(URL,KEY,{auth:{flowType:"implicit",detectSessionInUrl:false,persistSession:true,autoRefreshToken:true,storageKey:"my-things-admin-auth"}});
 const $=id=>document.getElementById(id),markets={NG:["Nigeria","NGN"],US:["United States","USD"],GB:["United Kingdom","GBP"],GH:["Ghana","GHS"],ZA:["South Africa","ZAR"],AE:["UAE","AED"],CA:["Canada","CAD"],DE:["Germany","EUR"]};
 let chosen=null,verified=null,quotes={},extras=[];
 function msg(id,s){$(id).textContent=s}
@@ -29,5 +29,24 @@ function addExtra(){const c=$("extra-country").value,p=Number($("extra-price").v
 async function approve(){const currency=$("currency").value,price=Number($("price").value),rate=Number($("rate").value),country=primaryCountry();if(!verified?.stock_available){msg("approval-status","Approval blocked: positive CJ stock has not been verified.");return}if(!price||price<=0||!rate||rate<=0){msg("approval-status","Enter a positive selling price and verified exchange rate.");return}if(!quotes[country]){msg("approval-status","Get a live delivery quote for primary destination "+country+" first.");return}for(const x of extras)if(!quotes[x.country_code]){msg("approval-status","Get a live delivery quote for "+x.country_code+" first.");return}if(!confirm("Approve this product? It will remain inactive and will not appear in the public shop."))return;msg("approval-status","Submitting approval…");try{const d=await call({queue_id:chosen.id,selling_price:price,selling_currency:currency,exchange_rate:rate,market_prices:extras},"cj-approve-product-");msg("approval-status","Approved as INACTIVE. Product ID: "+d.product.id+". It is not published to customers.");$("approve").disabled=true}catch(e){msg("approval-status","Approval blocked: "+e.message)}}
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();msg("login-status","Signing in…");const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){msg("login-status","Sign-in failed: "+error.message);return}await sessionUI()});
 
-$("magic").onclick=async()=>{const email=$("email").value.trim();if(!email){msg("login-status","Enter the administrator email first.");return}msg("login-status","Requesting a secure sign-in link…");const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false}});msg("login-status",error?"Could not send sign-in link: "+error.message:"If this email belongs to the configured administrator account, check its inbox for a Supabase sign-in link.")};$("refresh").onclick=loadQueue;$("signout").onclick=async()=>{await sb.auth.signOut();await sessionUI()};sb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>sessionUI(),0)});async function startAdminAuth(){await sessionUI()}startAdminAuth();
+$("magic").onclick=async()=>{const email=$("email").value.trim();if(!email){msg("login-status","Enter the administrator email first.");return}msg("login-status","Requesting a secure sign-in link…");const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false}});msg("login-status",error?"Could not send sign-in link: "+error.message:"If this email belongs to the configured administrator account, check its inbox for a Supabase sign-in link.")};$("refresh").onclick=loadQueue;$("signout").onclick=async()=>{await sb.auth.signOut();await sessionUI()};sb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>sessionUI(),0)});
+async function startAdminAuth(){
+  const params=new URLSearchParams(window.location.hash.slice(1));
+  const accessToken=params.get("access_token"),refreshToken=params.get("refresh_token"),authError=params.get("error_description")||params.get("error");
+  if(authError){history.replaceState(null,"",window.location.pathname+window.location.search);msg("login-status","Google sign-in error: "+authError);await sessionUI();return}
+  if(accessToken&&refreshToken){
+    msg("login-status","Google sign-in received. Securing your administrator session…");
+    try{
+      const {data,error}=await sb.auth.setSession({access_token:accessToken,refresh_token:refreshToken});
+      history.replaceState(null,"",window.location.pathname+window.location.search);
+      if(error)throw error;
+      if(!data.session)throw new Error("Supabase did not return an active session.");
+    }catch(e){
+      history.replaceState(null,"",window.location.pathname+window.location.search);
+      msg("login-status","Google returned successfully, but session setup failed: "+e.message);
+    }
+  }
+  await sessionUI();
+}
+startAdminAuth();
 </script></body></html>
